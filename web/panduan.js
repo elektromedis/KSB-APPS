@@ -1,0 +1,14 @@
+// Panduan singkat per peran.
+import { S, html, hal, kepala } from '/alat.js';
+const B = [
+  ['Mulai', 'mulai', ['Buka Aktifkan akun, isi email atau nomor anggota.', 'Masukkan kode dari email atau dari Sekretaris, lalu buat kata sandi.', 'Di beranda, cocokkan saldo awal dengan catatan Anda.']],
+  ['Meminjam', 'pinjam', ['Buka Ajukan pinjaman, pilih paket, lalu geser jumlah dan lamanya.', 'Petugas menanyakan batas potong gaji ke RSUD bila belum ada.', 'Bendahara lalu Ketua memeriksa. Pinjaman besar juga diperiksa Pengawas.', 'Baca akad dan tanda tangani di layar, atau unggah tanda tangan basah.', 'Bendahara mentransfer ke rekening terdaftar Anda.']],
+  ['Potong gaji', 'potong', ['Bendahara membuat daftar bulan ini, Ketua menyetujui.', 'Unduh daftar Excel, kirim ke Keuangan RSUD, lalu tandai sudah dikirim.', 'Isi kolom terpotong sesuai jawaban RSUD dan unggah kembali.', 'Tindak lanjuti setiap selisih: tagih, gabung bulan depan, atau kembalikan.', 'Tutup daftarnya. Simpanan dan angsuran langsung terisi.']],
+  ['Toko dan titipan', 'toko', ['Buka kasir dengan menghitung uang modal.', 'Pindai barcode atau pilih barang, isi nomor anggota, terima pembayaran.', 'Di akhir hari hitung uang per pecahan dan serahkan ke Bendahara.', 'Setiap Sabtu ajukan pembayaran untuk penitip.']],
+  ['Kantin dan tenant', 'kantin', ['Catat porsi yang siap, lalu setiap porsi yang terjual.', 'Tutup hari dan setor uang tunai.', 'Tenant bagi hasil melaporkan omzet, Bendahara memeriksa, lalu tagihan terbit.']],
+  ['Setiap akhir bulan', 'bulan', ['Hitung kas bersama saksi di Kas dan jurnal.', 'Cocokkan saldo bank dengan rekening koran.', 'Periksa Posisi keuangan dan Kolektibilitas, lalu kunci bulannya.']],
+  ['Rapat anggota dan SHU', 'rapat', ['Sekretaris menyiapkan rapat dan mengirim undangan paling lambat 14 hari sebelumnya.', 'Buka registrasi di hari rapat dan tampilkan kode hadir di layar.', 'Jalankan agenda satu per satu. Suara dihitung rahasia.', 'Setelah agenda SHU disetujui, Bendahara mengajukan pembagian dan Ketua menyetujui.']],
+  ['Pengawasan', 'awas', ['Buka Transparansi untuk melihat jejak audit, konflik kepentingan, dan data yang dibuka.', 'Tulis catatan pengawasan. Pengurus menanggapi di tempat yang sama.', 'Unduh laporan L26 sebagai bahan laporan Pengawas.']],
+];
+const isi = () => html`${kepala('Panduan', 'Langkah kerja utama, dari aktivasi akun sampai pembagian SHU.')}<div class="panduan"><nav aria-label="Isi panduan">${B.map(([j, id]) => html`<a href="#${id}">${j}</a>`)}</nav><div>${B.map(([j, id, l]) => html`<section id="${id}"><h2>${j}</h2><ol>${l.map((x) => html`<li>${x}</li>`)}</ol></section>`)}</div></div>`;
+hal('/panduan', async () => S.saya ? isi() : html`<main id="isi" style="padding-top:28px"><p style="margin-bottom:22px"><a href="/">Koperasi KSB</a></p>${isi()}</main>`, { polos: () => !S.saya, judul: 'Panduan' });

@@ -1,0 +1,39 @@
+# Koperasi KSB. Terpisah dari STARS, EMAS, dan SMART MFK: folder, data, dan kontainer sendiri.
+name: koperasi
+services:
+  koperasi:
+    image: node:22-alpine
+    container_name: koperasi-app
+    restart: unless-stopped
+    working_dir: /app
+    command: ["node", "server/index.mjs"]
+    user: "1000:1000"
+    environment:
+      KSB_DATA: /data
+      KSB_ALAMAT: 0.0.0.0
+      KSB_PROKSI: "1"
+      PORT: "8080"
+      NODE_NO_WARNINGS: "1"
+    # Isi berkas .env bila email sudah siap: KSB_SMTP_HOST, KSB_SMTP_PORT, KSB_SMTP_USER, KSB_SMTP_SANDI, KSB_SMTP_DARI
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./app:/app:ro
+      - ./data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/sehat"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    networks: [web]
+networks:
+  web:
+    external: true
+    name: ${KSB_JARINGAN}
