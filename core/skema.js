@@ -137,4 +137,6 @@ export const MATRIKS = [
   ['shu', 'Pembagian SHU', 0, ['ketua']],
   ['pengaturan', 'Perubahan aturan dan pengguna', 0, ['ketua']],
 ];
-export const SKEMA_TAMBAHAN = `CREATE TABLE IF NOT EXISTS perangkat(token TEXT NOT NULL, pengguna_id INTEGER NOT NULL, dibuat TEXT NOT NULL, PRIMARY KEY(token,pengguna_id));`;
+export const SKEMA_TAMBAHAN = `CREATE TABLE IF NOT EXISTS perangkat(token TEXT NOT NULL, pengguna_id INTEGER NOT NULL, dibuat TEXT NOT NULL, PRIMARY KEY(token,pengguna_id));
+CREATE TABLE IF NOT EXISTS dua_langkah(pengguna_id INTEGER PRIMARY KEY REFERENCES pengguna(id), rahasia TEXT, baru TEXT, baru_sampai INTEGER, aktif TEXT, langkah INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS kode_pemulihan(id INTEGER PRIMARY KEY, pengguna_id INTEGER NOT NULL REFERENCES pengguna(id), kode TEXT NOT NULL, dipakai TEXT);`;

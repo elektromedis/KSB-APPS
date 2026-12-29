@@ -1,5 +1,5 @@
 // Toko, titip jual, tenant, kantin.
-import { pastikan, teks, uang, bulat, pilih, rp, tambahBulan, namaPeriode, tglSah, tambahHari, akhir4 } from './util.js';
+import { pastikan, teks, uang, bulat, pilih, rp, tambahBulan, namaPeriode, tglSah, tambahHari, akhir4, tglPendek } from './util.js';
 import { audit, jurnal, param, ajukan, PENANGAN, simpanBerkas, beriTahu, siapa } from './inti.js';
 
 export const KATEGORI = ['Minuman', 'Makanan', 'Kesehatan', 'Alat tulis', 'Lainnya'];
@@ -91,11 +91,11 @@ export function tutupKasir(c, { pecahan, alasan }) {
   const s = shiftBuka(c); pastikan(s, 'Kasir belum dibuka.'); const r = ringkasShift(c, s.id), harus = s.modal + r.tunai, hitung = hitungPecahan(pecahan);
   const al = hitung !== harus ? teks(alasan, 'Alasan selisih', { min: 5 }) : null;
   c.db.run("UPDATE shift SET tutup=?,seharusnya=?,dihitung=?,pecahan=?,alasan=?,status='diserahkan' WHERE id=?", c.waktu, harus, hitung, JSON.stringify(pecahan), al, s.id);
-  ajukan(c, 'tutup_kasir', { ref: s.id, judul: `Setoran kasir ${s.kasir}, ${s.tgl}`, nominal: hitung, rincian: { seharusnya: harus, selisih: hitung - harus, alasan: al, transfer: r.transfer, transaksi: r.n } });
+  ajukan(c, 'tutup_kasir', { ref: s.id, judul: `Setoran kasir ${s.kasir}, ${tglPendek(s.tgl)}`, nominal: hitung, rincian: { seharusnya: harus, selisih: hitung - harus, alasan: al, transfer: r.transfer, transaksi: r.n } });
   return { harus, hitung, selisih: hitung - harus };
 }
 PENANGAN.tutup_kasir = {
-  setuju(c, p) { const s = c.db.get('SELECT * FROM shift WHERE id=?', p.ref_id), d = s.dihitung - s.seharusnya; if (s.dihitung || s.seharusnya) jurnal(c, { uraian: `Setoran kasir ${s.kasir} ${s.tgl}`, sumber: 'toko', ref: s.id, baris: [['1-1100', s.dihitung, 0], ['6-1800', d < 0 ? -d : 0, d > 0 ? d : 0], ['1-1110', 0, s.seharusnya]] }); c.db.run("UPDATE shift SET status='diterima' WHERE id=?", s.id); },
+  setuju(c, p) { const s = c.db.get('SELECT * FROM shift WHERE id=?', p.ref_id), d = s.dihitung - s.seharusnya; if (s.dihitung || s.seharusnya) jurnal(c, { uraian: `Setoran kasir ${s.kasir} ${tglPendek(s.tgl)}`, sumber: 'toko', ref: s.id, baris: [['1-1100', s.dihitung, 0], ['6-1800', d < 0 ? -d : 0, d > 0 ? d : 0], ['1-1110', 0, s.seharusnya]] }); c.db.run("UPDATE shift SET status='diterima' WHERE id=?", s.id); },
   tolak(c, p) { c.db.run("UPDATE shift SET status='buka',tutup=NULL,seharusnya=NULL,dihitung=NULL WHERE id=?", p.ref_id); },
 };
 export function ajukanOpname(c, { baris, saksi }) {
@@ -107,14 +107,14 @@ export function ajukanOpname(c, { baris, saksi }) {
   }
   const { id } = c.db.run('INSERT INTO opname(tgl,saksi,baris,selisih,oleh) VALUES(?,?,?,?,?)', c.tgl, teks(saksi, 'Nama saksi', { maks: 80 }), JSON.stringify(isi), selisih, siapa(c));
   const beda = isi.filter((x) => x.fisik !== x.sistem).length;
-  ajukan(c, 'opname', { ref: id, judul: `Stok opname ${c.tgl}`, nominal: Math.abs(selisih), rincian: { dihitung: isi.length, berbeda: beda, selisih, saksi } }); return { id, selisih };
+  ajukan(c, 'opname', { ref: id, judul: `Stok opname ${tglPendek(c.tgl)}`, nominal: Math.abs(selisih), rincian: { dihitung: isi.length, berbeda: beda, selisih, saksi } }); return { id, selisih };
 }
 PENANGAN.opname = {
   setuju(c, p) {
     if (p.ref_id < 0) { const u = JSON.parse(c.db.get('SELECT isi FROM usulan WHERE id=?', -p.ref_id).isi), b = c.db.get('SELECT hpp FROM barang WHERE id=?', u.id); c.db.run('UPDATE barang SET margin=?,harga=? WHERE id=?', u.margin, hargaJual(b.hpp, u.margin), u.id); return; }
     const o = c.db.get('SELECT * FROM opname WHERE id=?', p.ref_id); let n = 0;
     for (const x of JSON.parse(o.baris)) if (x.fisik !== x.sistem) { const b = c.db.get('SELECT stok,nilai FROM barang WHERE id=?', x.id), d = x.fisik - x.sistem; pastikan(b.stok + d >= 0, `Stok ${x.nama} sudah berubah sejak dihitung. Tolak dan hitung ulang.`); const v = b.stok + d === 0 ? -b.nilai : Math.max(x.nilai, -b.nilai); c.db.run('UPDATE barang SET stok=stok+?,nilai=nilai+? WHERE id=?', d, v, x.id); c.db.run('INSERT INTO stok_mutasi(barang_id,tgl,jenis,qty,nilai,keterangan,oleh) VALUES(?,?,?,?,?,?,?)', x.id, c.tgl, 'opname', d, v, x.alasan, siapa(c)); n += v; }
-    if (n) jurnal(c, { uraian: `Penyesuaian stok opname ${o.tgl}`, sumber: 'toko', ref: o.id, baris: n < 0 ? [['6-1800', -n, 0], ['1-1500', 0, -n]] : [['1-1500', n, 0], ['6-1800', 0, n]] });
+    if (n) jurnal(c, { uraian: `Penyesuaian stok opname ${tglPendek(o.tgl)}`, sumber: 'toko', ref: o.id, baris: n < 0 ? [['6-1800', -n, 0], ['1-1500', 0, -n]] : [['1-1500', n, 0], ['6-1800', 0, n]] });
     c.db.run("UPDATE opname SET status='disetujui' WHERE id=?", o.id);
   },
   tolak(c, p) { if (p.ref_id > 0) c.db.run("UPDATE opname SET status='ditolak' WHERE id=?", p.ref_id); },
@@ -202,11 +202,11 @@ export function ringkasKantin(c, id) { const r = c.db.get('SELECT COALESCE(SUM(t
 export function tutupKantin(c, { setor, alasan }) {
   const h = hariKantin(c); pastikan(h?.status === 'buka', 'Belum ada penjualan hari ini, atau kantin sudah ditutup.'); const r = ringkasKantin(c, h.id), s = uang(setor, 'Uang disetor', { min: 0 }), al = s !== r.tunai ? teks(alasan, 'Alasan selisih', { min: 5 }) : null; pastikan(r.siap, 'Belum ada porsi yang dicatat.');
   c.db.run("UPDATE kantin_hari SET status='disetor',tunai=?,transfer=?,penjualan=?,hpp=?,sisa_hpp=?,setor=?,alasan=? WHERE id=?", r.tunai, r.transfer, r.penjualan, r.hpp, r.sisa_hpp, s, al, h.id);
-  jurnal(c, { uraian: `Kantin ${h.tgl}`, sumber: 'kantin', ref: h.id, baris: [['1-1120', r.tunai, 0], ['1-1200', r.transfer, 0], ['4-3100', 0, r.penjualan], ['5-1200', r.hpp, 0], ['1-1510', 0, r.hpp]] });
-  ajukan(c, 'kantin', { ref: h.id, judul: `Setoran kantin ${h.tgl}`, nominal: s, rincian: { seharusnya: r.tunai, selisih: s - r.tunai, alasan: al, transfer: r.transfer, porsi: r.porsi, sisa: r.sisa } });
+  jurnal(c, { uraian: `Kantin ${tglPendek(h.tgl)}`, sumber: 'kantin', ref: h.id, baris: [['1-1120', r.tunai, 0], ['1-1200', r.transfer, 0], ['4-3100', 0, r.penjualan], ['5-1200', r.hpp, 0], ['1-1510', 0, r.hpp]] });
+  ajukan(c, 'kantin', { ref: h.id, judul: `Setoran kantin ${tglPendek(h.tgl)}`, nominal: s, rincian: { seharusnya: r.tunai, selisih: s - r.tunai, alasan: al, transfer: r.transfer, porsi: r.porsi, sisa: r.sisa } });
 }
 PENANGAN.kantin = {
-  setuju(c, p) { const h = c.db.get('SELECT * FROM kantin_hari WHERE id=?', p.ref_id), d = h.setor - h.tunai; if (h.setor || h.tunai) jurnal(c, { uraian: `Setoran kantin ${h.tgl}`, sumber: 'kantin', ref: h.id, baris: [['1-1100', h.setor, 0], ['6-1800', d < 0 ? -d : 0, d > 0 ? d : 0], ['1-1120', 0, h.tunai]] }); c.db.run("UPDATE kantin_hari SET status='diterima' WHERE id=?", h.id); },
-  tolak(c, p) { const h = c.db.get('SELECT * FROM kantin_hari WHERE id=?', p.ref_id); jurnal(c, { uraian: `Koreksi kantin ${h.tgl}, setoran ditolak`, sumber: 'kantin', ref: h.id, baris: [['1-1120', 0, h.tunai], ['1-1200', 0, h.transfer], ['4-3100', h.penjualan, 0], ['5-1200', 0, h.hpp], ['1-1510', h.hpp, 0]] }); c.db.run("UPDATE kantin_hari SET status='buka' WHERE id=?", h.id); },
+  setuju(c, p) { const h = c.db.get('SELECT * FROM kantin_hari WHERE id=?', p.ref_id), d = h.setor - h.tunai; if (h.setor || h.tunai) jurnal(c, { uraian: `Setoran kantin ${tglPendek(h.tgl)}`, sumber: 'kantin', ref: h.id, baris: [['1-1100', h.setor, 0], ['6-1800', d < 0 ? -d : 0, d > 0 ? d : 0], ['1-1120', 0, h.tunai]] }); c.db.run("UPDATE kantin_hari SET status='diterima' WHERE id=?", h.id); },
+  tolak(c, p) { const h = c.db.get('SELECT * FROM kantin_hari WHERE id=?', p.ref_id); jurnal(c, { uraian: `Koreksi kantin ${tglPendek(h.tgl)}, setoran ditolak`, sumber: 'kantin', ref: h.id, baris: [['1-1120', 0, h.tunai], ['1-1200', 0, h.transfer], ['4-3100', h.penjualan, 0], ['5-1200', 0, h.hpp], ['1-1510', h.hpp, 0]] }); c.db.run("UPDATE kantin_hari SET status='buka' WHERE id=?", h.id); },
 };
 export { tambahHari };

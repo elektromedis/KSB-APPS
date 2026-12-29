@@ -1,0 +1,7 @@
+// Pratinjau sementara dengan data fiktif buangan: memegang sesi sendiri supaya layar bisa dilihat tanpa kata sandi. Bukan untuk data asli.
+import http from'node:http';import{spawn,execFileSync as X}from'node:child_process';
+const K=process.argv[2],e={...process.env,KSB_DATA:'/tmp/p',PORT:'8090',KSB_ALAMAT:'127.0.0.1',KSB_HTTP:'1'},c=(...a)=>X('node',['server/cli.mjs',...a],{env:e})+'';
+c('isi-contoh');const kode=/aktivasi: (\d+)/.exec(c('buat-pengguna','--nama','Pratinjau','--email','p@contoh.test','--peran','sekretaris','--penyiap'))[1];spawn('node',['server/index.mjs'],{env:e,stdio:'inherit'});await new Promise(r=>setTimeout(r,1500));
+const r=await fetch('http://127.0.0.1:8090/api/aktivasi',{method:'POST',headers:{'content-type':'application/json','x-ksb':'1'},body:JSON.stringify({kenal:'p@contoh.test',kode,sandi:'Aa1'+Math.random()+Date.now()})});let S=Object.fromEntries(r.headers.getSetCookie().map(x=>x.split(';')[0].split('=')));
+http.createServer((q,s)=>{if(q.url==='/'+K){s.writeHead(302,{'set-cookie':'k='+K+'; Path=/; HttpOnly; Secure',location:'/pengurus'});return s.end()}if(!(q.headers.cookie||'').includes('k='+K)){s.writeHead(404);return s.end('-')}
+const p=http.request({port:8090,method:q.method,path:q.url,headers:{...q.headers,cookie:Object.entries(S).map(x=>x.join('=')).join('; ')}},t=>{for(const x of t.headers['set-cookie']||[]){const[a,b]=x.split(';')[0].split('=');S[a]=b}delete t.headers['set-cookie'];s.writeHead(t.statusCode,t.headers);t.pipe(s)});q.pipe(p)}).listen(8080)

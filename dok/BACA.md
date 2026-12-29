@@ -6,7 +6,7 @@ Aplikasi web untuk simpanan, pinjaman, potong gaji, toko, titip jual, kantin, te
 - `core/` aturan koperasi, jurnal, persetujuan, laporan, dan semua rute
 - `server/` server web, basis data, email, dan perintah
 - `web/` tampilan
-- `uji/` uji otomatis: `node uji/api.mjs`, `node uji/shu.mjs`, `node uji/coba.mjs`
+- `uji/` uji otomatis: `node uji/api.mjs`, `node uji/shu.mjs`, `node uji/dua.mjs`, `node uji/coba.mjs`
 - `dok/` panduan ini dan `compose.yml`
 
 ## Menjalankan di komputer sendiri
@@ -21,9 +21,13 @@ Folder `/opt/koperasi`: `app/` kode, `data/` basis data dan kunci, `compose.yml`
 - Catatan: `docker compose logs --tail 50`
 - Periksa buku: `docker compose exec koperasi node server/cli.mjs periksa`
 - Kode masuk baru: `docker compose exec koperasi node server/cli.mjs kode --email alamat@email`
+- Lepas verifikasi dua langkah (Ketua kehilangan ponsel dan kode pemulihan): `docker compose exec koperasi node server/cli.mjs lepas-dua --email alamat@email --alasan "Ponsel hilang"`
 - Cadangan sekarang: `docker compose exec koperasi node server/cli.mjs cadangkan`
 
-Cadangan harian dibuat pukul 02.00 WIB di `data/cadangan` dan disimpan 14 hari. Salin juga ke tempat lain bersama `data/kunci-data`. Tanpa berkas kunci itu, nomor rekening anggota di cadangan tidak bisa dibuka.
+Setiap pukul 02.00 WIB dibuat dua salinan dan masing-masing disimpan 14 hari: `data/cadangan` untuk pemulihan cepat di server, dan `data/cadangan-terkunci` untuk disimpan di luar server. Cara memasang kunci, menyalin ke komputer, dan memulihkan ada di `dok/CADANGAN.md`.
+
+## Verifikasi dua langkah
+Ketua, Bendahara, dan Sekretaris wajib memakainya begitu data contoh dikosongkan. Pengguna lain boleh mengaktifkannya di Keamanan akun. Kodenya dari aplikasi autentikator, jadi tidak perlu email. Setiap akun mendapat 10 kode pemulihan. Ketua bisa melepas verifikasi orang lain di Pengaturan, Pengguna. Pelepasan dicatat dan Pengawas diberi tahu.
 
 ## Pindah server
 Hentikan kontainer, salin seluruh `/opt/koperasi` ke server baru, jalankan `docker compose up -d`, lalu arahkan DNS.

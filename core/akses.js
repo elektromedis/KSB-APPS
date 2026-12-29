@@ -1,5 +1,6 @@
 // Masuk, aktivasi, sandi, sesi, pengguna.
 import { pastikan, sha256, teks, pilih, samarEmail, tglSah, Galat } from './util.js';
+import { duaAktif, cekDua, catatSalah } from './dua.js';
 import { audit, ajukan, beriTahu, PENANGAN, PERAN, meta } from './inti.js';
 
 const MENIT = 60e3, UMUR_SESI = 12 * 3600e3, DIAM = 60 * MENIT;
@@ -55,14 +56,11 @@ export function masuk(c, { kenal, sandi, perangkat, tokenPerangkat }) {
   if (u && u.kunci_sampai > t) return { gagal: 'Akun dikunci sementara karena 5 kali salah sandi. Coba lagi 15 menit lagi.', status: 429 };
   const cocok = c.env.cocok(String(sandi || ''), u?.sandi || c.env.sandiSemu);
   if (!u || !cocok || u.status !== 'aktif') {
-    if (u && u.status === 'aktif') {
-      const g = u.gagal + 1;
-      c.db.run('UPDATE pengguna SET gagal=?,kunci_sampai=? WHERE id=?', g >= 5 ? 0 : g, g >= 5 ? t + 15 * MENIT : 0, u.id);
-      if (g >= 5) { audit(c, 'Akun dikunci sementara', u.nama); beriTahu(c, u.id, 'Akun dikunci 15 menit', 'Ada 5 kali percobaan masuk dengan sandi yang salah.'); }
-    }
+    if (u && u.status === 'aktif') catatSalah(c, u);
     return { gagal: umum, status: 401 };
   }
   if (u.berlaku_sampai && u.berlaku_sampai < c.tgl) return { gagal: 'Masa akses akun ini sudah berakhir.', status: 403 };
+  if (duaAktif(c, u.id)) return { perlu_kode: true, dua: true };
   const kenalHp = tokenPerangkat && c.db.get('SELECT 1 x FROM perangkat WHERE token=? AND pengguna_id=?', sha256(tokenPerangkat), u.id);
   if (c.env.suratAktif && u.email && !kenalHp) { kirimKode(c, u, 'masuk'); return { perlu_kode: true, email: samarEmail(u.email) }; }
   return buatSesi(c, u, perangkat);
@@ -70,6 +68,8 @@ export function masuk(c, { kenal, sandi, perangkat, tokenPerangkat }) {
 export function masukKode(c, { kenal, sandi, kode, perangkat }) {
   const u = cariPengguna(c.db, kenal);
   if (!u || u.status !== 'aktif' || u.kunci_sampai > c.kini.getTime() || !c.env.cocok(String(sandi || ''), u.sandi || c.env.sandiSemu)) return { gagal: 'Sesi masuk sudah berakhir. Ulangi dari awal.', status: 401 };
+  if (u.berlaku_sampai && u.berlaku_sampai < c.tgl) return { gagal: 'Masa akses akun ini sudah berakhir.', status: 403 };
+  if (duaAktif(c, u.id)) { const s = cekDua(c, u, kode); return s ? { gagal: s, status: 400 } : buatSesi(c, u, perangkat); }
   const salah = cocokkanKode(c, u, 'masuk', null, kode);
   if (salah) return { gagal: salah, status: 400 };
   const hp = c.env.acak(32);
@@ -91,6 +91,7 @@ export function aktivasi(c, { kenal, kode, sandi }) {
   c.db.run("UPDATE pengguna SET sandi=?,status='aktif',sandi_diganti=?,gagal=0,kunci_sampai=0 WHERE id=?", c.env.sandi(sandi), c.waktu, u.id);
   c.db.run('DELETE FROM sesi WHERE pengguna_id=?', u.id);
   audit({ ...c, user: muat(c.db, u) }, u.status === 'aktif' ? 'Mengatur ulang sandi' : 'Mengaktifkan akun', u.nama);
+  if (duaAktif(c, u.id)) return { masuk_ulang: true }; // Sandi baru tidak melewati verifikasi dua langkah.
   return buatSesi(c, u, 'Aktivasi');
 }
 export function gantiSandi(c, { lama, baru }) {

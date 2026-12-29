@@ -4,7 +4,7 @@ const intip = () => localStorage.getItem('ksb-sembunyi') === '1', sm = (n) => in
 aksi({ intip() { localStorage.setItem('ksb-sembunyi', intip() ? '0' : '1'); muatUlang(); } });
 
 hal('/anggota', async () => {
-  const d = await api('/a/beranda'), jam = new Date().getHours(), salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam', akad = d.pinjaman.find((p) => p.status === 'akad' && p.akad?.status === 'menunggu'), tung = d.tunggakan.wajib + d.tunggakan.angsuran;
+  const d = await api('/a/beranda'), jam = +S.saya.waktu.slice(11, 13), salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam', akad = d.pinjaman.find((p) => p.status === 'akad' && p.akad?.status === 'menunggu'), tung = d.tunggakan.wajib + d.tunggakan.angsuran;
   return html`${kepala(`${salam}, ${d.anggota.nama.split(' ')[0]}`, `${d.anggota.nomor}, ${d.anggota.unit}`)}
   ${d.saldo_awal ? html`<div class="pemberitahuan"><div><strong>Periksa saldo awal Anda</strong><br>Saldo dari buku lama ${rp(d.saldo.total)}. Cocokkan dengan catatan Anda.</div>${tmb('Periksa', 'saldoAwal', d.saldo, 'kecil')}</div>` : ''}
   ${akad ? html`<div class="pemberitahuan hijau"><div><strong>Pinjaman ${rp(akad.nominal)} disetujui</strong><br>Baca dan tanda tangani akad supaya dana bisa ditransfer.</div><a class="tombol kecil" href="/anggota/akad/${akad.id}">Buka akad</a></div>` : ''}
@@ -23,7 +23,7 @@ aksi({
 });
 
 hal('/anggota/simpanan', async () => {
-  const d = await api('/a/simpanan'), t = tab('mutasi', 'semua'), m = d.mutasi.filter((x) => t === 'semua' || x.jenis === t), th = new Date().getFullYear();
+  const d = await api('/a/simpanan'), t = tab('mutasi', 'semua'), m = d.mutasi.filter((x) => t === 'semua' || x.jenis === t), th = +S.saya.tgl.slice(0, 4);
   return html`${kepala('Simpanan', null, html`${tmb('Setor sukarela', 'setor', { tujuan: 'sukarela' })}${tmb('Tarik', 'tarik', d.saldo.sukarela, 'abu')}`)}
   <div class="kisi">${ubin('Pokok', sm(d.saldo.pokok), 'Dibayar sekali saat mendaftar')}${ubin('Wajib', sm(d.saldo.wajib), `${rp(d.iuran)} per bulan`)}${ubin('Sukarela', sm(d.saldo.sukarela), 'Bisa ditarik')}${ubin('Jumlah', sm(d.saldo.total))}</div>
   ${d.tunggakan > d.iuran ? html`<div class="pemberitahuan"><div>Simpanan wajib yang belum masuk ${rp(d.tunggakan)}.</div><a class="tombol kecil" href="/anggota/bayar">Bayar</a></div>` : ''}

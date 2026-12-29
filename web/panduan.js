@@ -1,7 +1,7 @@
 // Panduan singkat per peran.
 import { S, html, hal, kepala } from '/alat.js';
 const B = [
-  ['Mulai', 'mulai', ['Buka Aktifkan akun, isi email atau nomor anggota.', 'Masukkan kode dari email atau dari Sekretaris, lalu buat kata sandi.', 'Di beranda, cocokkan saldo awal dengan catatan Anda.']],
+  ['Mulai', 'mulai', ['Buka Aktifkan akun, isi email atau nomor anggota.', 'Masukkan kode dari email atau dari Sekretaris, lalu buat kata sandi.', 'Pengurus: buka Keamanan akun, pindai kode QR dengan aplikasi autentikator di ponsel, lalu simpan kode pemulihannya.', 'Di beranda, cocokkan saldo awal dengan catatan Anda.']],
   ['Meminjam', 'pinjam', ['Buka Ajukan pinjaman, pilih paket, lalu geser jumlah dan lamanya.', 'Petugas menanyakan batas potong gaji ke RSUD bila belum ada.', 'Bendahara lalu Ketua memeriksa. Pinjaman besar juga diperiksa Pengawas.', 'Baca akad dan tanda tangani di layar, atau unggah tanda tangan basah.', 'Bendahara mentransfer ke rekening terdaftar Anda.']],
   ['Potong gaji', 'potong', ['Bendahara membuat daftar bulan ini, Ketua menyetujui.', 'Unduh daftar Excel, kirim ke Keuangan RSUD, lalu tandai sudah dikirim.', 'Isi kolom terpotong sesuai jawaban RSUD dan unggah kembali.', 'Tindak lanjuti setiap selisih: tagih, gabung bulan depan, atau kembalikan.', 'Tutup daftarnya. Simpanan dan angsuran langsung terisi.']],
   ['Toko dan titipan', 'toko', ['Buka kasir dengan menghitung uang modal.', 'Pindai barcode atau pilih barang, isi nomor anggota, terima pembayaran.', 'Di akhir hari hitung uang per pecahan dan serahkan ke Bendahara.', 'Setiap Sabtu ajukan pembayaran untuk penitip.']],

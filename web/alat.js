@@ -1,6 +1,8 @@
 // Alat bersama untuk semua halaman.
-import { rp, ribu, tglPendek, tglPanjang, namaPeriode, inisial } from '/inti/util.js';
-export { rp, ribu, tglPendek, tglPanjang, namaPeriode, inisial };
+import { rp as rp0, ribu, tglPendek as tglPendek0, tglPanjang, namaPeriode, inisial } from '/inti/util.js';
+const lekat = (t) => String(t).replaceAll(' ', '\u00a0'); // nominal dan tanggal tidak terpotong di ujung baris
+export const rp = (n) => lekat(rp0(n)), tglPendek = (t) => lekat(tglPendek0(t));
+export { ribu, tglPanjang, namaPeriode, inisial };
 export const S = { saya: null, umum: null };
 
 class Mentah { constructor(s) { this.s = s; } toString() { return this.s; } }
@@ -80,7 +82,7 @@ export const ubin = (label, nilai, ket, ke, k = '') => { const i = html`<span cl
 export const kartu = (judul, isi, kanan, k = '') => html`<section class="kartu ${k}">${judul ? html`<div class="kartu-kepala"><h2>${judul}</h2>${kanan || ''}</div>` : ''}${isi}</section>`;
 export const rinci = (r) => html`<dl class="rinci">${r.filter((x) => x && x[1] != null && x[1] !== '').map(([a, b]) => html`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>`;
 export const batang = (v, maks, k = '') => html`<div class="batang ${k}" role="img" aria-label="${Math.round(v * 100 / (maks || 1))} persen"><i style="width:${Math.min(100, Math.max(0, v * 100 / (maks || 1)))}%"></i></div>`;
-export const segmen = (nama, daftar, kini) => html`<div class="segmen" role="tablist">${daftar.map(([k, t, n]) => html`<button type="button" role="tab" aria-selected="${k === kini}" data-do="tab" data-x="${JSON.stringify([nama, k])}">${t}${n ? html`<b>${n}</b>` : ''}</button>`)}</div>`;
+export const segmen = (nama, daftar, kini) => html`<div class="segmen" role="tablist">${daftar.map(([k, t, n]) => html`<button type="button" role="tab" aria-selected="${String(k === kini)}" data-do="tab" data-x="${JSON.stringify([nama, k])}">${t}${n ? html`<b>${n}</b>` : ''}</button>`)}</div>`;
 const TAB = {}; export const tab = (nama, awal) => { const q = new URLSearchParams(location.search).get('tab'); return q || TAB[location.pathname + nama] || awal; };
 aksi({ tab([nama, k]) { const u = new URL(location.href); u.searchParams.delete('tab'); history.replaceState({}, '', u.pathname + u.search); TAB[location.pathname + nama] = k; muatUlang(); }, berkas: (id) => bukaBerkas(id), pergi: (ke) => pergi(ke), unduh: (u) => { location.href = '/api' + u; }, lihat: (u) => window.open('/api' + u, '_blank', 'noopener') });
 export const langkahan = (l, st) => html`<ol class="langkah">${l.map((x) => html`<li class="${x.putusan === 'tolak' ? 'tolak' : x.oleh ? 'sudah' : st === 'menunggu' ? 'tunggu' : ''}"><span>${x.nama || x.t}</span><small>${x.oleh ? `${x.oleh}, ${tglPendek(x.waktu.slice(0, 10))}` : x.ket || (st === 'menunggu' ? 'Menunggu' : '')}</small></li>`)}</ol>`;
